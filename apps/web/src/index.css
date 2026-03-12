@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #334155;
+  --border: #475569;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface-2); border-radius: 3px; }
+
+@layer components {
+  .card {
+    @apply bg-dark-surface border border-dark-border rounded-xl p-6 transition-colors;
+  }
+  .card:hover {
+    @apply border-sentinel-400/30;
+  }
+  .btn-primary {
+    @apply bg-sentinel-500 hover:bg-sentinel-600 text-white font-semibold px-6 py-2.5 rounded-lg transition-all duration-200 shadow-lg shadow-sentinel-500/20;
+  }
+  .btn-secondary {
+    @apply bg-dark-surface-2 hover:bg-dark-border text-gray-200 font-medium px-4 py-2 rounded-lg transition-colors border border-dark-border;
+  }
+  .input {
+    @apply bg-dark-surface border border-dark-border rounded-lg px-4 py-2.5 text-gray-200 placeholder-gray-500 focus:border-sentinel-400 focus:outline-none focus:ring-1 focus:ring-sentinel-400/50 transition-colors w-full;
+  }
+  .tag {
+    @apply text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider;
+  }
+  .tag-critical { @apply bg-red-500/20 text-red-400; }
+  .tag-high { @apply bg-orange-500/20 text-orange-400; }
+  .tag-medium { @apply bg-yellow-500/20 text-yellow-400; }
+  .tag-low { @apply bg-blue-500/20 text-blue-400; }
+  .tag-info { @apply bg-gray-500/20 text-gray-400; }
+}

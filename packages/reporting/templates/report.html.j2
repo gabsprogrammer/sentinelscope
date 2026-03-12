@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelScope Report — {{ result.id[:8] }}</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #334155;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-dim: #0ea5e9;
+            --critical: #ef4444;
+            --high: #f97316;
+            --medium: #eab308;
+            --low: #3b82f6;
+            --info: #6b7280;
+            --green: #22c55e;
+            --border: #334155;
+            --radius: 12px;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #1e1b4b 100%);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .meta-item {
+            background: var(--surface);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .meta-item .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .meta-item .value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: var(--mono);
+            word-break: break-all;
+        }
+
+        /* Risk Score Card */
+        .risk-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .risk-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: {{ risk_color }};
+        }
+
+        .risk-score {
+            font-size: 5rem;
+            font-weight: 900;
+            color: {{ risk_color }};
+            line-height: 1;
+            margin-bottom: 0.25rem;
+        }
+
+        .risk-label {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: {{ risk_color }};
+            margin-bottom: 1rem;
+        }
+
+        .severity-bar {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .severity-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .severity-badge .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .sev-critical .dot { background: var(--critical); }
+        .sev-high .dot { background: var(--high); }
+        .sev-medium .dot { background: var(--medium); }
+        .sev-low .dot { background: var(--low); }
+        .sev-info .dot { background: var(--info); }
+
+        /* Sections */
+        .section {
+            background: var(--surface);
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: 1.25rem 1.5rem;
+            background: var(--surface-2);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .section-header .icon {
+            font-size: 1.25rem;
+        }
+
+        .section-body { padding: 1.5rem; }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+        /* Finding Cards */
+        .finding-card {
+            background: var(--bg);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+            transition: border-color 0.2s;
+        }
+
+        .finding-card:hover {
+            border-color: var(--accent-dim);
+        }
+
+        .finding-card:last-child { margin-bottom: 0; }
+
+        .finding-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .finding-meta {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+        }
+
+        .tag {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+
+        .tag-critical { background: rgba(239, 68, 68, 0.2); color: var(--critical); }
+        .tag-high { background: rgba(249, 115, 22, 0.2); color: var(--high); }
+        .tag-medium { background: rgba(234, 179, 8, 0.2); color: var(--medium); }
+        .tag-low { background: rgba(59, 130, 246, 0.2); color: var(--low); }
+        .tag-info { background: rgba(107, 114, 128, 0.2); color: var(--info); }
+
+        .finding-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .evidence-box {
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-family: var(--mono);
+            font-size: 0.8rem;
+            color: var(--accent);
+            margin-bottom: 0.75rem;
+            word-break: break-all;
+            border-left: 3px solid var(--accent-dim);
+        }
+
+        .recommendation {
+            font-size: 0.85rem;
+            color: var(--green);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .recommendation::before {
+            content: '💡';
+            flex-shrink: 0;
+        }
+
+        /* Recon Grid */
+        .recon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .recon-item {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .recon-item .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+
+        .recon-item .value {
+            font-weight: 600;
+        }
+
+        /* AI Indicators */
+        .ai-confidence {
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .ai-probable { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+        .ai-possible { background: rgba(234, 179, 8, 0.2); color: var(--medium); }
+        .ai-weak_indicator { background: rgba(59, 130, 246, 0.2); color: var(--low); }
+        .ai-inconclusive { background: rgba(107, 114, 128, 0.2); color: var(--info); }
+
+        /* Tech Tags */
+        .tech-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.3rem 0.75rem;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            color: var(--accent);
+            margin: 0.25rem;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        .disclaimer {
+            background: rgba(234, 179, 8, 0.1);
+            border: 1px solid rgba(234, 179, 8, 0.3);
+            border-radius: var(--radius);
+            padding: 1rem 1.5rem;
+            margin: 2rem 0;
+            color: var(--medium);
+            font-size: 0.85rem;
+        }
+
+        /* Security Header Status */
+        .header-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .dot-good { background: var(--green); }
+        .dot-bad { background: var(--critical); }
+        .dot-warn { background: var(--medium); }
+
+        /* Print styles */
+        @media print {
+            body { background: white; color: black; }
+            .section { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ SentinelScope</h1>
+        <p class="subtitle">Defensive Security Audit Report</p>
+        <div class="meta-grid">
+            <div class="meta-item">
+                <div class="label">Scan ID</div>
+                <div class="value">{{ result.id[:8] }}</div>
+            </div>
+            <div class="meta-item">
+                <div class="label">Type</div>
+                <div class="value">{{ result.scan_type.value | upper }}</div>
+            </div>
+            <div class="meta-item">
+                <div class="label">Target</div>
+                <div class="value">{{ result.target.url or result.target.local_path }}</div>
+            </div>
+            <div class="meta-item">
+                <div class="label">Date</div>
+                <div class="value">{{ result.started_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            </div>
+            <div class="meta-item">
+                <div class="label">Duration</div>
+                <div class="value">{{ result.duration_seconds }}s</div>
+            </div>
+            <div class="meta-item">
+                <div class="label">Status</div>
+                <div class="value">{{ result.status.value | upper }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Risk Score -->
+        <div class="risk-card">
+            <div class="risk-score">{{ "%.0f" | format(result.risk_score) }}</div>
+            <div class="risk-label">{{ risk_label }} Risk</div>
+            <div class="severity-bar">
+                {% for sev in ['critical', 'high', 'medium', 'low', 'info'] %}
+                <div class="severity-badge sev-{{ sev }}">
+                    <span class="dot"></span>
+                    {{ sev | capitalize }}: {{ result.findings_by_severity.get(sev, 0) }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Recon Summary -->
+        {% if result.recon %}
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">🔍</span>
+                <h2>Reconnaissance Summary</h2>
+            </div>
+            <div class="section-body">
+                <div class="recon-grid">
+                    <div class="recon-item">
+                        <div class="label">Status Code</div>
+                        <div class="value">{{ result.recon.status_code or 'N/A' }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Page Title</div>
+                        <div class="value">{{ result.recon.title or 'N/A' }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Page Size</div>
+                        <div class="value">{{ (result.recon.page_size_bytes or 0) // 1024 }} KB</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">HTTPS</div>
+                        <div class="value">{{ result.recon.tls_info.get('uses_https', 'N/A') }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Scripts</div>
+                        <div class="value">{{ result.recon.scripts | length }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Endpoints</div>
+                        <div class="value">{{ result.recon.endpoints | length }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Forms</div>
+                        <div class="value">{{ result.recon.forms | length }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Redirects</div>
+                        <div class="value">{{ result.recon.redirects | length }}</div>
+                    </div>
+                </div>
+
+                {% if result.recon.technologies %}
+                <h3 style="margin: 1.5rem 0 0.75rem; font-size: 1rem;">Detected Technologies</h3>
+                <div>
+                    {% for tech in result.recon.technologies %}
+                    <span class="tech-tag">
+                        {{ tech.name }}{% if tech.version %} {{ tech.version }}{% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Security Headers -->
+        {% if result.recon and result.recon.security_headers %}
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">🔒</span>
+                <h2>Security Headers</h2>
+            </div>
+            <div class="section-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Header</th>
+                            <th>Status</th>
+                            <th>Value</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sh in result.recon.security_headers %}
+                        <tr>
+                            <td style="font-weight: 600;">{{ sh.name }}</td>
+                            <td>
+                                <span class="header-status">
+                                    {% if sh.present and sh.is_secure %}
+                                    <span class="status-dot dot-good"></span> Secure
+                                    {% elif sh.present %}
+                                    <span class="status-dot dot-warn"></span> Weak
+                                    {% else %}
+                                    <span class="status-dot dot-bad"></span> Missing
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td style="font-family: var(--mono); font-size: 0.8rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis;">
+                                {{ sh.value or '—' }}
+                            </td>
+                            <td style="font-size: 0.85rem; color: var(--text-muted);">{{ sh.notes }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- AI Indicators -->
+        {% if result.ai_indicators %}
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">🤖</span>
+                <h2>AI/LLM Footprint Indicators</h2>
+            </div>
+            <div class="section-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Confidence</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th>Evidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ind in result.ai_indicators %}
+                        <tr>
+                            <td>
+                                <span class="ai-confidence ai-{{ ind.confidence_level.value }}">
+                                    {{ ind.confidence_level.value }}
+                                </span>
+                            </td>
+                            <td>{{ ind.indicator_type }}</td>
+                            <td>{{ ind.description }}</td>
+                            <td style="font-family: var(--mono); font-size: 0.75rem; max-width: 300px;">
+                                {{ ind.evidence[:150] }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="disclaimer" style="margin-top: 1rem;">
+                    ⚠️ AI indicators are heuristic-based and require human validation. No absolute claims are made about AI usage.
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Findings -->
+        {% if all_findings %}
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">📋</span>
+                <h2>Security Findings ({{ all_findings | length }})</h2>
+            </div>
+            <div class="section-body">
+                {% for finding in all_findings %}
+                <div class="finding-card">
+                    <div class="finding-title">
+                        {{ finding.title }}
+                    </div>
+                    <div class="finding-meta">
+                        <span class="tag tag-{{ finding.severity.value }}">{{ finding.severity.value | upper }}</span>
+                        <span class="tag" style="background: var(--surface-2); color: var(--text-muted);">{{ finding.confidence.value }} confidence</span>
+                        <span class="tag" style="background: var(--surface-2); color: var(--text-muted);">{{ finding.category.value }}</span>
+                        {% if finding.cwe %}
+                        <span class="tag" style="background: rgba(139, 92, 246, 0.2); color: #a78bfa;">{{ finding.cwe }}</span>
+                        {% endif %}
+                        {% if finding.owasp %}
+                        <span class="tag" style="background: rgba(139, 92, 246, 0.1); color: #c4b5fd; font-size: 0.65rem;">{{ finding.owasp }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="finding-desc">{{ finding.description }}</div>
+                    {% if finding.evidence %}
+                    <div class="evidence-box">{{ finding.evidence[:300] }}</div>
+                    {% endif %}
+                    {% if finding.location %}
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">📍 {{ finding.location }}</div>
+                    {% endif %}
+                    {% if finding.recommendation %}
+                    <div class="recommendation">{{ finding.recommendation }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- SAST Results -->
+        {% for sast in result.sast_results %}
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">📝</span>
+                <h2>SAST Results — {{ sast.language | upper }}</h2>
+            </div>
+            <div class="section-body">
+                <div class="recon-grid">
+                    <div class="recon-item">
+                        <div class="label">Files Scanned</div>
+                        <div class="value">{{ sast.files_scanned }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Findings</div>
+                        <div class="value">{{ sast.findings | length }}</div>
+                    </div>
+                    <div class="recon-item">
+                        <div class="label">Scan Duration</div>
+                        <div class="value">{{ sast.scan_duration_seconds }}s</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Disclaimer -->
+        <div class="disclaimer">
+            ⚖️ {{ result.disclaimer }}
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Generated by <strong>SentinelScope</strong> v{{ result.tool_version }} — {{ generated_at }}</p>
+        <p style="margin-top: 0.5rem;">Defensive security auditing tool for authorized targets only.</p>
+    </div>
+</body>
+</html>

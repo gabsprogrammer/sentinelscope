@@ -1,0 +1,16 @@
+# Authorized domains for SentinelScope analysis
+# One domain per line. Lines starting with # are comments.
+# Only add domains you OWN or have WRITTEN AUTHORIZATION to test.
+#
+# ⚠️  IMPORTANT: Only add domains you are authorized to analyze.
+#     Unauthorized scanning is illegal and unethical.
+#
+# Examples:
+# myapp.com
+# staging.mycompany.com
+# localhost
+
+localhost
+127.0.0.1
+
+juridia.acnosystem.com
